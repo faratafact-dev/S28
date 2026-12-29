@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JEE 2028 Study Tracker</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="JEE 2028">
+<meta name="theme-color" content="#0b0d12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{color-scheme:dark;--bg:#0b0d12;--card:#14171f;--card2:#1b1f2a;--line:#272c3a;--ink:#e8eaf0;--mut:#8d94a7;--acc:#8b7cf6;--P:#3987e5;--C:#199e70;--M:#c98500;--bad:#e66767;--ok:#3ecf8e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1{font-size:20px;margin:0 0 12px}h2{font-size:15px;margin:0 0 10px}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;max-width:100%}
+button{cursor:pointer}button:hover{border-color:var(--acc)}button.p{background:var(--acc);border-color:var(--acc);color:#100c24;font-weight:600}button.x{padding:2px 8px;color:var(--mut)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}textarea{width:100%;min-height:74px;resize:vertical}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:100vh}
+nav{border-right:1px solid var(--line);padding:14px 8px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow:auto}
+nav b{padding:0 10px 12px;font-size:15px}nav a{color:var(--mut);text-decoration:none;padding:7px 10px;border-radius:8px;white-space:nowrap}
+nav a[aria-current]{background:var(--card2);color:var(--ink);box-shadow:inset 3px 0 var(--acc)}
+main{padding:20px;max-width:1040px;width:100%}
+@media(max-width:720px){.app{display:block}nav{flex-direction:row;height:auto;overflow-x:auto;background:var(--bg);z-index:2;border:0;border-bottom:1px solid var(--line)}nav b{display:none}main{padding:14px}td,th{padding:6px 2px!important;font-size:11px}td:first-child{font-size:12px}.card:has(table){padding:10px 8px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;min-width:0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:12px}.grid>.card{margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
+.mut{color:var(--mut);font-size:12px}.big{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar{height:7px;background:var(--card2);border-radius:9px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--acc)}
+.P{--s:var(--P)}.C{--s:var(--C)}.M{--s:var(--M)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--s,var(--acc));margin-right:6px}.bar.s i{background:var(--s)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:center}td:first-child,th:first-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:12px}
+.item{border-bottom:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}.item:last-child{border:0}.done{text-decoration:line-through;color:var(--mut)}
+form.f{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));align-items:end}form.f label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);min-width:0}form.f .w{grid-column:1/-1}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#100c24}
+svg{display:block;width:100%;height:auto}svg text{fill:var(--mut);font-size:11px}
+#note{color:var(--M);font-size:12px;margin-bottom:8px}
+</style>
+<div class="app">
+<nav id="nav" aria-label="Sections"></nav>
+<main><div id="note" role="status"></div><div id="view"></div></main>
+</div>
+<script>
+"use strict";
+const SUB={P:"Physics",C:"Chemistry",M:"Maths"};
+// key: subject, class, chemistry branch. Ids are stored with saved ticks, so never renumber them.
+const RAW={
+P11:"P11-0 Units & Dimensions|P11-2 Vectors|P11-1 Kinematics|P11-3 Newton's Laws of Motion & Friction|P11-4 Work, Power & Energy|P11-com Center of Mass|P11-cir Circular Motion|P11-5 Rotation|P11-7 Elasticity|P11-8 Fluids|P11-10 Heat & Thermodynamics",
+P12:"P11-6 Gravitation|P11-11 Kinetic Theory|P11-12 Oscillations|P11-13 Waves|P12-0 Electric Charges and Fields|P12-1 Electrostatic Potential and Capacitance|P12-2 Current Electricity|P12-3 Moving Charges and Magnetism|P12-4 Magnetism and Matter|P12-5 Electromagnetic Induction|P12-6 Alternating Current|P12-7 Electromagnetic Waves|P12-8 Ray Optics|P12-9 Wave Optics|P12-10 Dual Nature of Radiation and Matter|P12-11 Atoms|P12-12 Nuclei|P12-13 Semiconductor Electronics|P12-14 Experimental Skills",
+C11P:"C11-1 Atomic Structure|C11-5 Chemical Equilibrium|C11-conc Concentration Term|C11-0 Mole Concept|C11-6 Redox Reaction",
+C11I:"C11-3 Chemical Bonding 1|C11-qn Quantum Number|C11-2 Periodic Table",
+C11O:"C11-8 General Organic Chemistry (GOC)|C11-nom Nomenclature|C11-10 Practical Organic Chemistry|C11-iso Isomerism",
+C12P:"C11-4 Chemical Thermodynamics|C12-ionic Ionic Equilibrium|C12-0 Solutions|C12-1 Electrochemistry|C12-2 Chemical Kinetics",
+C12I:"C12-cb2 Chemical Bonding 2|C11-7 p-Block Elements (Groups 13-14)|C12-3 p-Block Elements (Groups 15-18)|C12-4 d- and f-Block Elements|C12-5 Coordination Compounds|C12-11 Practical Chemistry",
+C12O:"C11-9 Hydrocarbons|C12-6 Haloalkanes and Haloarenes|C12-7 Alcohols, Phenols and Ethers|C12-8 Aldehydes, Ketones and Carboxylic Acids|C12-9 Amines|C12-10 Biomolecules",
+M11:"M11-0 Sets|M11-fa Fundamentals of Algebra|M11-3 Quadratic Equations|M11-log Logarithm|M11-6 Sequence & Series|M11-1 Compound Angle (Trigonometry)|M11-te Trigonometric Equations|M12-3 Determinants|M11-7 Straight Line|M11-8 Circle|M11-9 Parabola|M11-ell Ellipse|M11-hyp Hyperbola|M11-4 Permutation & Combination|M11-5 Binomial Theorem",
+M12:"M11-2 Complex Numbers|M11-10 Limits and Continuity|M11-11 Statistics|M12-0 Relations and Functions|M12-1 Inverse Trigonometric Functions|M12-2 Matrices|M12-4 Differentiability and Differentiation|M12-5 Applications of Derivatives|M12-6 Indefinite Integration|M12-7 Definite Integration|M12-8 Area Under Curves|M12-9 Differential Equations|M12-10 Vector Algebra|M12-11 Three Dimensional Geometry|M12-12 Probability"};
+const BRANCH={P:"Physical Chemistry (PC)",I:"Inorganic Chemistry (IOC)",O:"Organic Chemistry (OC)"};
+const CH=[];for(const k in RAW)RAW[k].split("|").forEach(x=>{const at=x.indexOf(" ");CH.push({id:x.slice(0,at),s:k[0],cl:k.slice(1,3),g:k[3]||"",n:x.slice(at+1)})});
+const BY=Object.fromEntries(CH.map(c=>[c.id,c]));
+const STEPS=[["l","Lecture"],["m","Module"],["d","DPP"],["q","PYQ"],["r","Revision"]];
+const GAPS=[1,3,7,15,30];
+const VIEWS=[["home","Home"],["tracks","Study Tracks"],["syllabus","Syllabus"],["planner","Daily Planner"],["timer","Study Timer"],["revision","Revision"],["notes","Notes & Drive"]];
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const today=()=>iso(new Date());
+const addDays=(s,n)=>{const d=new Date(s+"T12:00");d.setDate(d.getDate()+n);return iso(d)};
+const nice=s=>new Date(s+"T12:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const hrs=sec=>{const m=Math.round(sec/60);return Math.floor(m/60)+"h "+(m%60)+"m"};
+const num=v=>Number.isFinite(+v)?+v:0;
+
+/* ---------- storage: one document per item, sessions and tasks grouped by month ---------- */
+let DOCS={},col=null,ready=false;
+const queue={},LS="jee28";
+function note(t){$("#note").textContent=t}
+function put(id,obj){
+  if(!ready)return note("Still loading your data. Try again in a moment.");
+  if(obj===null)delete DOCS[id];else DOCS[id]=obj;
+  if(!col){try{localStorage.setItem(LS,JSON.stringify(DOCS))}catch(e){note("This browser is not saving data.")}return render()}
+  const q=queue[id]||(queue[id]={busy:false});q.next=obj;q.dirty=true;flush(id);render();
+}
+async function flush(id){
+  const q=queue[id];if(q.busy)return;q.busy=true;
+  while(q.dirty){q.dirty=false;const v=q.next;
+    try{v===null?await col.doc(id).delete():await col.doc(id).set(v);note("")}
+    catch(e){note("Could not save the last change ("+(e.code||"error")+"). Make it again.")}}
+  q.busy=false;
+}
+const list=p=>Object.keys(DOCS).filter(k=>k.startsWith(p)).map(k=>({id:k,...DOCS[k]}));
+const cfg=()=>({exam:"2028-01-22",goal:6,...DOCS.cfg});
+const ch=id=>DOCS["syl_"+id]||{};
+const months=p=>list(p).flatMap(d=>Object.entries(d.items||{}).filter(e=>e[1]).map(([k,v])=>({...v,k,doc:d.id})));
+const sessions=()=>months("log_"),tasks=()=>months("plan_");
+function putItem(prefix,date,key,val){const id=prefix+date.slice(0,7),items={...(DOCS[id]||{}).items};val===null?delete items[key]:items[key]=val;put(id,{items})}
+const pct=cs=>cs.length?Math.round(100*cs.reduce((a,c)=>a+STEPS.filter(s=>ch(c.id)[s[0]]).length,0)/(cs.length*STEPS.length)):0;
+const secOn=d=>sessions().filter(x=>x.d===d).reduce((a,x)=>a+x.sec,0);
+function streak(){const days=new Set(sessions().map(x=>x.d));let d=today(),n=0;if(!days.has(d))d=addDays(d,-1);while(days.has(d)){n++;d=addDays(d,-1)}return n}
+const due=d=>CH.filter(c=>ch(c.id).next&&ch(c.id).next<=d);
+
+/* ---------- shared pieces ---------- */
+const bar=(p,s)=>`<div class="bar ${s?"s "+s:""}"><i style="width:${Math.min(100,num(p))}%"></i></div>`;
+const tag=s=>SUB[s]?`<span class="${s}"><span class="dot"></span>${SUB[s]}</span>`:"";
+const subSel=(v)=>`<select name="s">${Object.keys(SUB).map(k=>`<option value="${k}" ${k===v?"selected":""}>${SUB[k]}</option>`).join("")}</select>`;
+const chSel=(v)=>`<select name="ch"><option value="">No chapter</option>${Object.keys(RAW).map(g=>`<optgroup label="${SUB[g[0]]} ${g.slice(1,3)}${g[3]?" · "+BRANCH[g[3]]:""}">${CH.filter(c=>c.s+c.cl+c.g===g).map(c=>`<option value="${c.id}" ${c.id===v?"selected":""}>${esc(c.n)}</option>`).join("")}</optgroup>`).join("")}</select>`;
+const del=(id)=>`<button type="button" class="x" data-a="del" data-id="${esc(id)}" aria-label="Delete">✕</button>`;
+const empty=t=>`<p class="mut">${t}</p>`;
+const drive=(u,t)=>/^https:\/\//.test(u||"")?`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--acc)">${t}</a>`:"";
+const chName=id=>BY[id]?esc(BY[id].n):"";
+const newest=p=>list(p).sort((a,b)=>(b.d||"").localeCompare(a.d||"")||b.id.localeCompare(a.id));
+
+function hoursChart(days){
+  const data=[];for(let i=days-1;i>=0;i--){const d=addDays(today(),-i),row={d};for(const s in SUB)row[s]=sessions().filter(x=>x.d===d&&x.s===s).reduce((a,x)=>a+x.sec,0)/3600;data.push(row)}
+  const max=Math.max(cfg().goal,...data.map(r=>r.P+r.C+r.M)),W=600,H=160,bw=(W-30)/days;let o="";
+  [0,max/2,max].forEach(v=>{const y=H-20-v/max*(H-30);o+=`<line x1="30" x2="${W}" y1="${y}" y2="${y}" stroke="#272c3a"/><text x="0" y="${y+4}">${+v.toFixed(1)}h</text>`});
+  data.forEach((r,i)=>{let y=H-20;for(const s in SUB){const h=r[s]/max*(H-30);if(h>0){y-=h;o+=`<rect x="${32+i*bw}" y="${y}" width="${bw-4}" height="${h}" fill="var(--${s})"><title>${nice(r.d)}: ${SUB[s]} ${r[s].toFixed(1)}h</title></rect>`}}
+    if(i%2===0||days<8)o+=`<text x="${32+i*bw}" y="${H-5}">${+r.d.slice(8)}</text>`});
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Study hours per day">${o}</svg><div class="row mut">${Object.keys(SUB).map(tag).join(" ")}</div>`;
+}
+/* ---------- views ---------- */
+const ui={sub:"P",cl:"11",date:today(),mode:"sw"};
+const V={
+home(){const c=cfg(),left=Math.max(0,Math.ceil((new Date(c.exam+"T09:00")-Date.now())/864e5)),t=secOn(today()),tk=tasks().filter(x=>x.d===today());
+return `<h1>Dashboard</h1><div class="grid">
+<div class="card"><div class="mut">Days to JEE Main 2028</div><div class="big">${left}</div><div class="mut">Target ${nice(c.exam)}. This is an estimate until NTA announces dates.</div></div>
+<div class="card"><div class="mut">Studied today</div><div class="big">${hrs(t)}</div>${bar(t/36/c.goal)}<div class="mut">Goal ${c.goal}h · streak ${streak()} day(s)</div></div>
+<div class="card"><div class="mut">Syllabus complete</div><div class="big">${pct(CH)}%</div>${bar(pct(CH))}<div class="mut">${tk.filter(x=>x.done).length}/${tk.length} tasks today · ${due(today()).length} revision(s) due</div></div></div>
+<div class="grid">${Object.keys(SUB).map(s=>`<div class="card">${tag(s)}<div class="row sp"><span>Class 11</span><b>${pct(CH.filter(x=>x.s===s&&x.cl==="11"))}%</b></div>${bar(pct(CH.filter(x=>x.s===s&&x.cl==="11")),s)}<div class="row sp"><span>Class 12</span><b>${pct(CH.filter(x=>x.s===s&&x.cl==="12"))}%</b></div>${bar(pct(CH.filter(x=>x.s===s&&x.cl==="12")),s)}</div>`).join("")}</div>
+<div class="card"><h2>Last 7 days</h2>${hoursChart(7)}</div>
+<div class="card"><h2>Targets</h2><form class="f" data-f="cfg"><label>Exam date<input type="date" name="exam" value="${esc(c.exam)}" required></label><label>Daily goal (hours)<input type="number" name="goal" min="1" max="16" step="0.5" value="${num(c.goal)}" required></label><button class="p">Save</button></form></div>
+<div class="card"><h2>Backup</h2><p class="mut">Your data is stored only on this device. Save a backup to Google Drive or Files every week.</p><div class="row"><button type="button" data-a="backup">Save backup</button><label class="mut">Restore from backup <input type="file" accept=".json,application/json" data-c="restore"></label></div></div>`},
+
+tracks(){const custom=list("track_");
+const card=(name,cs,extra="",date)=>{const p=pct(cs),rem=cs.filter(c=>STEPS.some(s=>!ch(c.id)[s[0]])).length,d=date?Math.ceil((new Date(date+"T23:59")-Date.now())/864e5):0;
+return `<div class="card"><div class="row sp"><b>${name}</b>${extra}</div><div class="big">${p}%</div>${bar(p)}<div class="mut">${rem} chapter(s) left${date?` · ${d>0?d+" days, about "+(rem/Math.max(d/7,1)).toFixed(1)+" per week":"deadline passed"}`:""}</div></div>`};
+return `<h1>Study Tracks</h1><div class="grid">${["11","12"].map(cl=>Object.keys(SUB).map(s=>card(SUB[s]+" "+cl,CH.filter(c=>c.s===s&&c.cl===cl))).join("")).join("")}${custom.map(t=>card(esc(t.name),t.chs.map(i=>BY[i]).filter(Boolean),del(t.id),t.d)).join("")}</div>
+<div class="card"><h2>Make your own track</h2><form class="f" data-f="track"><label>Name<input name="name" required maxlength="60" placeholder="Mechanics backlog"></label><label>Finish by<input type="date" name="d" required></label><label class="w">Chapters (Ctrl/Cmd-click to pick several)<select name="chs" multiple size="8" required>${CH.map(c=>`<option value="${c.id}">${SUB[c.s]} ${c.cl}: ${esc(c.n)}</option>`).join("")}</select></label><button class="p">Create track</button></form></div>`},
+
+syllabus(){const cs=CH.filter(c=>c.s===ui.sub&&c.cl===ui.cl);
+return `<h1>Syllabus Tracker</h1><div class="row seg" style="margin-bottom:10px">${Object.keys(SUB).map(s=>`<button data-a="sub" data-v="${s}" aria-pressed="${s===ui.sub}">${SUB[s]}</button>`).join("")}<span style="width:12px"></span>${["11","12"].map(c=>`<button data-a="cl" data-v="${c}" aria-pressed="${c===ui.cl}">Class ${c}</button>`).join("")}</div>
+<div class="card ${ui.sub}"><b>${SUB[ui.sub]} Class ${ui.cl}: ${pct(cs)}%</b>${bar(pct(cs),ui.sub)}<div class="scroll"><table><tr><th>Chapter</th>${STEPS.map(s=>`<th>${s[1]}</th>`).join("")}<th>Done</th></tr>${cs.map((c,i)=>(c.g&&c.g!==cs[i-1]?.g?`<tr><th colspan="${STEPS.length+2}" style="color:var(--C);padding-top:14px">${BRANCH[c.g]}: ${pct(cs.filter(x=>x.g===c.g))}%</th></tr>`:"")+`<tr><td>${esc(c.n)} ${drive(list("note_").find(n=>n.ch===c.id&&n.link)?.link,"Drive ↗")}</td>${STEPS.map(s=>`<td><input type="checkbox" data-c="step" data-id="${c.id}" data-k="${s[0]}" aria-label="${s[1]}: ${esc(c.n)}" ${ch(c.id)[s[0]]?"checked":""}></td>`).join("")}<td class="mut">${pct([c])}%</td></tr>`).join("")}</table></div><p class="mut">Ticking Lecture starts that chapter's revision cycle.</p></div>`},
+
+planner(){const t=tasks().filter(x=>x.d===ui.date);
+return `<h1>Daily Planner</h1><div class="row" style="margin-bottom:10px"><button data-a="day" data-v="-1" aria-label="Previous day">‹</button><input type="date" data-c="date" value="${ui.date}" aria-label="Day"><button data-a="day" data-v="1" aria-label="Next day">›</button></div>
+<div class="card">${t.map(x=>`<div class="item row sp"><label class="row"><input type="checkbox" data-c="task" data-id="${esc(x.k)}" ${x.done?"checked":""}><span class="${x.done?"done":""}">${esc(x.t)}</span></label><span class="row mut">${tag(x.s)} ${num(x.min)} min <button type="button" class="x" data-a="deltask" data-id="${esc(x.k)}" aria-label="Delete">✕</button></span></div>`).join("")||empty("Nothing planned for this day.")}</div>
+<div class="card"><form class="f" data-f="task"><label class="w">Task<input name="t" required maxlength="140" placeholder="Solve 30 PYQs on rotation"></label><label>Subject${subSel()}</label><label>Minutes<input type="number" name="min" min="5" max="600" value="60"></label><button class="p">Add task</button></form></div>
+<div class="card"><h2>Revisions due by this day</h2>${due(ui.date).map(c=>`<div class="item row sp"><span>${esc(c.n)}</span>${tag(c.s)}</div>`).join("")||empty("None.")}</div>`},
+
+timer(){const T=timer.get(),recent=sessions().sort((a,b)=>b.k.localeCompare(a.k)).slice(0,10);
+return `<h1>Study Timer</h1><div class="card" style="text-align:center"><div class="row seg" style="justify-content:center">${[["sw","Stopwatch"],["25","25 min"],["50","50 min"],["90","90 min"]].map(m=>`<button data-a="mode" data-v="${m[0]}" aria-pressed="${m[0]===(T?T.mode:ui.mode)}" ${T?"disabled":""}>${m[1]}</button>`).join("")}</div>
+<div class="big" id="clock" style="font-size:64px" role="timer">00:00:00</div><div class="row" style="justify-content:center"><select id="tsub" aria-label="Subject" data-c="tsub">${Object.keys(SUB).map(k=>`<option value="${k}" ${k===(T?.s||ui.ts)?"selected":""}>${SUB[k]}</option>`).join("")}</select>
+${!T?'<button class="p" data-a="start">Start</button>':`<button class="p" data-a="pause">${T.from?"Pause":"Resume"}</button><button data-a="stop">Finish &amp; save</button><button data-a="discard">Discard</button>`}</div></div>
+<div class="card"><h2>Add study time by hand</h2><form class="f" data-f="manual"><label>Date<input type="date" name="d" value="${today()}" max="${today()}" required></label><label>Subject${subSel()}</label><label>Minutes<input type="number" name="min" min="1" max="960" required></label><button class="p">Add</button></form></div>
+<div class="card"><h2>Recent sessions</h2>${recent.map(x=>`<div class="item row sp">${tag(x.s)}<span class="row mut">${nice(x.d)} · <b>${hrs(x.sec)}</b> <button type="button" class="x" data-a="delses" data-id="${esc(x.k)}" data-d="${esc(x.d)}" aria-label="Delete">✕</button></span></div>`).join("")||empty("No sessions yet.")}</div>`},
+
+revision(){const all=CH.filter(c=>ch(c.id).next).sort((a,b)=>ch(a.id).next.localeCompare(ch(b.id).next));
+const row=c=>{const x=ch(c.id);return `<div class="item row sp"><span><span class="${c.s}"><span class="dot"></span></span>${esc(c.n)}<div class="mut">Round ${num(x.stage)+1} of ${GAPS.length} · ${nice(x.next)}</div></span><button data-a="revised" data-id="${c.id}">Revised</button></div>`};
+return `<h1>Revision Scheduler</h1><p class="mut">Chapters come back after ${GAPS.join(", ")} days.</p><div class="card"><h2>Due now</h2>${all.filter(c=>ch(c.id).next<=today()).map(row).join("")||empty("Nothing due today.")}</div><div class="card"><h2>Coming up</h2>${all.filter(c=>ch(c.id).next>today()).map(row).join("")||empty("Tick Lecture on a chapter, or add one below.")}</div><div class="card"><form class="f" data-f="rev"><label>Chapter${chSel()}</label><button class="p">Start revision cycle</button></form></div>`},
+
+notes(){const l=newest("note_");
+return `<h1>Notes &amp; Google Drive</h1><p class="mut">Put your files in Google Drive, copy the file or folder link, and paste it under its chapter. Opening a link needs internet, unless that file is marked "Available offline" in the Drive app.</p>
+<div class="card"><form class="f" data-f="note"><label>Chapter${chSel()}</label><label>Title<input name="t" required maxlength="100" placeholder="Class notes"></label><label class="w">Google Drive link<input type="url" name="link" placeholder="https://drive.google.com/..." pattern="https://.*"></label><label class="w">Typed or pasted notes (available offline)<textarea name="body" maxlength="50000"></textarea></label><button class="p">Save</button></form></div>
+<div class="card"><input type="search" data-c="find" placeholder="Search by chapter, title or text" aria-label="Search notes" style="width:100%">${l.sort((a,b)=>chName(a.ch).localeCompare(chName(b.ch))).map(n=>`<div class="item note"><div class="row sp"><b>${chName(n.ch)||"General"} · ${esc(n.t)}</b>${del(n.id)}</div><div style="white-space:pre-wrap">${esc(n.body)}</div>${drive(n.link,"Open in Google Drive")}${n.fname?`<div class="mut">PDF "${esc(n.fname)}" is in the online version. Save it to Drive and add its link.</div>`:""}</div>`).join("")||empty("No notes yet.")}</div>`}
+};
+
+/* ---------- timer (timestamps, so it stays right in the background) ---------- */
+let mem=null;
+const timer={get(){try{return JSON.parse(localStorage.getItem(LS+"t"))}catch(e){return mem}},set(v){mem=v;try{v?localStorage.setItem(LS+"t",JSON.stringify(v)):localStorage.removeItem(LS+"t")}catch(e){}}};
+const elapsed=T=>T.acc+(T.from?(Date.now()-T.from)/1000:0);
+function saveSession(s,sec,d){if(sec>=60)putItem("log_",d,uid(),{d,s,sec:Math.round(sec)})}
+function stop(){const T=timer.get();if(!T)return;if(!ready)return note("Still loading. Try again in a moment.");let e=elapsed(T);if(T.mode!=="sw")e=Math.min(e,T.mode*60);timer.set(null);saveSession(T.s,e,today());render()}
+function tick(){const el=$("#clock"),T=timer.get();let e=T?elapsed(T):0,m=T?T.mode:ui.mode;
+  if(T&&m!=="sw"&&e>=m*60&&ready){stop();return note("Session complete and saved. Take a break.")}
+  if(!el)return;const v=Math.floor(m==="sw"?e:Math.max(0,m*60-e));el.textContent=[v/3600,v/60%60,v%60].map(n=>String(Math.floor(n)).padStart(2,"0")).join(":")}
+setInterval(tick,500);
+
+/* ---------- render ---------- */
+const view=()=>{const h=location.hash.slice(1);return V[h]?h:"home"};
+let pending=false;
+const typing=()=>{const a=document.activeElement;return a&&$("#view").contains(a)&&(a.matches("textarea,select,input:not([type=checkbox])"))};
+const dirty=()=>[...document.querySelectorAll("#view form input,#view form textarea")].some(e=>e.type!=="file"&&e.value!==e.defaultValue);
+function render(force){
+  if(!force&&(typing()||dirty())){pending=true;return}
+  pending=false;const v=view(),y=scrollY;
+  $("#nav").innerHTML="<b>JEE 2028</b>"+VIEWS.map(([k,n])=>`<a href="#${k}" ${k===v?'aria-current="page"':""}>${n}</a>`).join("");
+  $("#view").innerHTML=V[v]();scrollTo(0,y);tick();
+}
+addEventListener("hashchange",()=>{render(true);scrollTo(0,0)});
+document.addEventListener("focusout",()=>setTimeout(()=>{if(pending)render()},150));
+
+/* ---------- actions ---------- */
+function setStep(id,k,on){const x={...ch(id),[k]:on};if(k==="l"&&on&&!x.next){x.stage=0;x.next=addDays(today(),GAPS[0])}put("syl_"+id,x)}
+let armed=null;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const {a,v,id,d}=b.dataset;
+  if(["del","deltask","delses"].includes(a)){if(armed!==a+id){armed=a+id;b.textContent="Delete?";return}armed=null}
+  if(a==="del"){put(id,null);render(true)}
+  if(a==="deltask"){const t=tasks().find(x=>x.k===id);if(t)putItem("plan_",t.d,id,null);render(true)}
+  if(a==="delses"){putItem("log_",d,id,null);render(true)}
+  if(a==="sub"){ui.sub=v;render(true)}if(a==="cl"){ui.cl=v;render(true)}
+  if(a==="day"){ui.date=addDays(ui.date,+v);render(true)}
+  if(a==="mode"){ui.mode=v;render(true)}
+  if(a==="start"){timer.set({mode:ui.mode,s:$("#tsub").value,from:Date.now(),acc:0});render(true)}
+  if(a==="pause"){const T=timer.get();T.from?(T.acc=elapsed(T),T.from=0):T.from=Date.now();timer.set(T);render(true)}
+  if(a==="stop")stop(),render(true);
+  if(a==="discard"){timer.set(null);render(true)}
+  if(a==="revised"){const x={...ch(id)};x.stage=num(x.stage)+1;if(x.stage>=GAPS.length){x.next="";x.r=true}else x.next=addDays(today(),GAPS[x.stage]);put("syl_"+id,x);render(true)}
+  if(a==="backup")backup();
+});
+document.addEventListener("change",async e=>{const t=e.target,{c,id,k}=t.dataset;if(!c)return;
+  if(c==="step")setStep(id,k,t.checked);
+  if(c==="task"){const x=tasks().find(y=>y.k===id);if(x){const {k:key,doc,...rest}=x;putItem("plan_",x.d,key,{...rest,done:t.checked})}}
+  if(c==="restore"&&t.files[0]){try{const data=JSON.parse(await t.files[0].text());
+      const ok=Object.entries(data).filter(([k,v])=>/^(cfg$|syl_|log_|plan_|note_|track_)/.test(k)&&v&&typeof v==="object");
+      if(!ok.length)throw 0;ok.forEach(([k,v])=>DOCS[k]=v);localStorage.setItem(LS,JSON.stringify(DOCS));t.blur();render(true);note("Backup restored.")}
+    catch(err){note("That file is not a tracker backup.")}}
+  if(c==="date"&&t.value){ui.date=t.value;render(true)}
+  if(c==="tsub")ui.ts=t.value;
+});
+document.addEventListener("input",e=>{if(e.target.dataset.c==="find"){const q=e.target.value.toLowerCase();document.querySelectorAll(".note").forEach(n=>n.hidden=!n.textContent.toLowerCase().includes(q))}});
+document.addEventListener("submit",async e=>{e.preventDefault();const f=e.target,kind=f.dataset.f,o=Object.fromEntries(new FormData(f));
+  if(!ready)return note("Still loading your data. Try again in a moment.");
+  const done=()=>{f.reset();document.activeElement.blur();render(true)};
+  if(kind==="cfg")put("cfg",{exam:o.exam,goal:num(o.goal)});
+  if(kind==="track")put("track_"+uid(),{name:o.name,d:o.d,chs:[...f.elements.chs.selectedOptions].map(x=>x.value)});
+  if(kind==="task")putItem("plan_",ui.date,uid(),{d:ui.date,t:o.t,s:o.s,min:num(o.min),done:false});
+  if(kind==="manual")saveSession(o.s,num(o.min)*60,o.d);
+  if(kind==="rev"){if(!o.ch)return note("Pick a chapter first.");put("syl_"+o.ch,{...ch(o.ch),stage:0,next:addDays(today(),GAPS[0])})}
+  if(kind==="note"){if(!o.ch)return note("Pick a chapter first.");put("note_"+uid(),{t:o.t,ch:o.ch,link:o.link.trim(),body:o.body,d:today()})}
+  note("");done();
+});
+async function backup(){
+  const name="jee-tracker-backup-"+today()+".json",file=new File([JSON.stringify(DOCS)],name,{type:"application/json"});
+  try{if(navigator.canShare?.({files:[file]}))return await navigator.share({files:[file]})}catch(e){if(e.name==="AbortError")return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+/* ---------- start ---------- */
+try{DOCS=JSON.parse(localStorage.getItem(LS))||{};ready=true;note("")}catch(e){note("This browser is blocking storage, so nothing can be saved. Turn off Private Browsing.")}
+render(true);
+navigator.storage?.persist?.();
+if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(()=>{if(!$("#note").textContent){note("Ready to use offline.");setTimeout(()=>note(""),4000)}}).catch(()=>note("Offline mode could not be set up."));
+</script>
+</body>
+</html>
